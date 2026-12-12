@@ -1,0 +1,37 @@
+{
+  "manifest_version": 2,
+  "name": "拾圖籃 ImageBasket",
+  "version": "0.1.7",
+  "description": "彙整目前分頁圖片，篩選並去重下載。",
+  "permissions": [
+    "http://*/*",
+    "https://*/*",
+    "downloads",
+    "webRequest",
+    "menus",
+    "tabHide"
+  ],
+  "browser_action": {
+    "default_title": "拾圖籃 ImageBasket • 掃描目前分頁",
+    "default_icon": "icon.svg"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "picpick-local@local.invalid",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "icons": {
+    "16": "icon.svg",
+    "32": "icon.svg"
+  }
+}

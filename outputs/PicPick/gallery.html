@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>拾圖籃 ImageBasket • 圖片清單</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#143831;font:15px system-ui}header,aside{background:white;padding:18px 5%;border-bottom:1px solid #dde4df}aside{position:sticky;top:0;z-index:1}
+section,nav,label,article{display:flex;align-items:center;gap:10px;flex-wrap:wrap}h1{margin:0 auto 0 0;font-size:23px}nav{margin-bottom:12px}button,input,textarea,select{font:inherit;border:1px solid #ccd9d4;background:white;border-radius:8px;padding:8px;color:inherit}button,label,summary{cursor:pointer}button:hover{background:#edf4ee}#save,#batch{background:#006958;color:white;padding:10px 20px;margin-left:auto}button:disabled{opacity:.5}input[type=number]{width:83px}#status{margin:10px 0 0;color:#46655c}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(218px,1fr));gap:16px;padding:24px 5%}article{padding:10px;border:2px solid transparent;border-radius:12px;background:white;min-width:0}article:has(:checked){border-color:#00836e}article img{width:100%;height:165px;object-fit:contain;background:#eef1ef}input{accent-color:#006958}span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}small{color:#56746c}[hidden]{display:none}textarea{width:100%;margin:14px 0;resize:vertical}details{margin-top:14px}a{color:#006958}article a{width:100%}article label{width:100%}#errors{white-space:pre-wrap;overflow-wrap:anywhere;color:#973f25}
+#series{margin-left:auto;color:#006958}#batch{margin-left:0}
+dialog{width:min(520px,94vw);border:0;border-radius:16px;color:inherit;padding:24px}
+dialog::backdrop{background:#08282166}dialog h2{margin:0 0 16px;font-size:20px}
+#baseUrl{width:100%}dialog section{margin-top:16px}#fill{background:#006958;color:white}
+#preview{overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px;background:#f3f6f4;padding:12px;border-radius:8px}
+#pathHelp{color:#006958}#pathGuide{width:min(440px,92vw);padding:20px;border:1px solid #ccd9d4;border-radius:14px;color:#143831;box-shadow:0 12px 44px #14383130;line-height:1.7;overflow-wrap:anywhere}
+#pathGuide p{margin:10px 0 0}#pathGuide code{background:#edf4ee;padding:2px 5px;border-radius:4px}#pathGuide button{margin-left:auto;padding:4px 10px}
+#folder{width:min(310px,60vw);border-radius:8px 0 0 8px}#suffix{background:#eef0ef;color:#606966;padding:8px;border:1px solid #ccd9d4;border-left:0;border-radius:0 8px 8px 0}#example{display:block;margin-top:8px;overflow-wrap:anywhere}
+</style>
+<header><section><img src="icon.svg" width="36"><h1>拾圖籃 ImageBasket <small>0.1.7</small></h1><label><input type="checkbox" id="scroll">自動捲動（最多 60 次）</label><button id="scan">掃描原分頁</button></section>
+<details open><summary>多網址批次掃描</summary><textarea rows="3" id="urls" placeholder="每行一個 http 或 https 網址，會依序在背景分頁開啟"></textarea>
+<section><label>掃描模式<select id="mode"><option value="quiet">靜默（隱藏分頁）</option><option value="normal">一般（顯示背景分頁）</option></select></label><small id="modeInfo" role="status"></small><small>掃描後自動關閉新開的分頁，所有結果合併去重。自動搜尋原圖連結及高解析度版本。</small><button id="series">產生連號網址</button><button id="batch">開始批次掃描</button></section></details></header>
+<dialog id="generator" aria-labelledby="seriesTitle"><form id="seriesForm">
+<h2 id="seriesTitle">產生連號網址</h2>
+<label>開始網址<input id="baseUrl" autofocus required placeholder="https://test.com/001"></label>
+<small>預設替換最後一組數字。也可用 {n} 指定位置，例如 /page/{n}?size=20。</small>
+<section><label>開始號碼<input id="firstNo" type="number" min="0" required value="1"></label>
+<label>結束號碼<input id="lastNo" type="number" min="0" required value="10"></label></section>
+<p id="preview" role="status"></p>
+<section><label style="margin-right:auto"><input id="append" type="checkbox" checked>保留原有網址</label>
+<button type="button" id="cancel">取消</button><button id="fill">回填批次網址</button></section>
+</form></dialog>
+<aside><nav><input id="q" placeholder="搜尋圖片網址" type="search"><select id="format"><option value="">全部格式</option></select>
+寬 <input id="min" type="number" min="0" placeholder="最小">–<input id="max" type="number" min="0" placeholder="最大">
+高 <input id="low" type="number" min="0" placeholder="最小">–<input id="high" type="number" min="0" placeholder="最大">
+<label><input id="similar" type="checkbox" checked>相似圖只留最高解析度</label></nav>
+<section><button id="all">全選</button><button id="none">清空選取</button><small id="count"></small>
+<label for="folder">下載資料夾 /</label><div style="display:flex"><input id="folder" value="ImageBasket/{time}/{filename}" aria-describedby="example" placeholder="{time}/test_{filename}"><output id="suffix">.副檔名</output></div><button id="pathHelp" popovertarget="pathGuide">參數說明</button>
+<div id="pathGuide" popover role="dialog" aria-labelledby="pathTitle">
+<section><strong id="pathTitle">下載路徑與檔名參數</strong><button popovertarget="pathGuide" popovertargetaction="hide">關閉</button></section>
+<p>從 Firefox 下載資料夾開始，用 / 分隔子資料夾，最後一段是檔名。副檔名依每張圖的實際格式自動加上，請勿自行填寫。</p>
+<p><code>{filename}</code> 圖片網址中的原檔名，去掉副檔名<br>
+<code>{index}</code> 所選圖片的順序，從 0001 起<br>
+<code>{time}</code> 批次開始時間 YYYYMMDDHHmmss<br>
+<code>{date}</code> 批次日期 YYYYMMDD<br>
+<code>{width}</code>、<code>{height}</code> 圖片寬、高（像素）<br>
+<code>{host}</code> 圖片來源主機名稱</p>
+<p>日期與時間沿用 UTC（比臺灣慢 8 小時）。</p>
+<p>例如 <code>{time}/test_{filename}</code> 會把 cat.jpg 存成 <code>20261212073005/test_cat.jpg</code>。同名檔案由 Firefox 自動編號。</p>
+</div><button id="save" disabled>下載所選</button></section>
+<small id="example"></small><p id="status" role="status"></p><details id="issues" hidden><summary>查看失敗項目</summary><div id="errors"></div></details></aside><main></main><script src="gallery.js"></script><script src="series.js"></script></html>

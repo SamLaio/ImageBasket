@@ -1,0 +1,16 @@
+work/lib/
+work/Album*/
+work/PicPick/
+work/media.py
+*.zip
+*.xpi
+.env*
+*.pem
+*.key
+*.pfx
+.web-ext*
+web-ext-artifacts/
+__pycache__/
+work/original/
+work/download.txt
+work/demo.html

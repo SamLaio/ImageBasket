@@ -39,7 +39,7 @@ function refresh(){
  save.disabled=busy||!n
  previewName()
 }
-function lock(value){
+function lockDownload(value){
  busy=value
  for(const e of document.querySelectorAll("input,button,select,textarea"))e.disabled=value
  refresh()
@@ -61,10 +61,10 @@ async function closeWorker(){
  if(id!==null)await browser.tabs.remove(id).catch(()=>{})
 }
 window.addEventListener("pagehide",closeWorker)
-async function page(url){
+async function page(url,options){
  let id=Number(location.hash.slice(1))
  if(url){
-   if(mode.value==="quiet"){
+   if(options.mode==="quiet"){
      if(workerId===null){
        workerId=(await browser.tabs.create({active:false,url:"about:blank"})).id
        try{
@@ -72,7 +72,7 @@ async function page(url){
          if(!(await browser.tabs.get(workerId)).hidden)throw Error()
        }catch{
          await closeWorker()
-         mode.value="normal"
+         options.mode="normal"
          $("#modeInfo").textContent="Firefox 未允許隱藏分頁，本批改用一般模式。"
        }
      }
@@ -80,7 +80,7 @@ async function page(url){
        await browser.tabs.update(workerId,{url})
      }
    }
-   if(mode.value==="normal")workerId=(await browser.tabs.create({url,active:false})).id
+   if(options.mode==="normal")workerId=(await browser.tabs.create({url,active:false})).id
    id=workerId
    for(let i=0;i<80;i++){
      await wait(250)
@@ -90,7 +90,7 @@ async function page(url){
    }
    await wait(650)
  }
- const extra=$("#scroll").checked?await browser.tabs.executeScript(id,{file:"scroll.js"}):[]
+ const extra=options.scroll?await browser.tabs.executeScript(id,{file:"scroll.js"}):[]
  const [title]=await browser.tabs.executeScript(id,{code:"document.title.trim() || location.hostname"})
  return {title,images:[...extra.flat(),...await browser.runtime.sendMessage(id)]}
 }
@@ -130,6 +130,7 @@ async function inspect(url,title){
    return {title,name,url,src,blob,ext,w,h,sample,el,info,box:el.querySelector("input")}
  }catch(e){URL.revokeObjectURL(src);throw e}
 }
+let scanning=false,pending=null,selectNew=true
 async function scan(batch=false){
  const pages=new Set()
  if(batch){
@@ -141,7 +142,30 @@ async function scan(batch=false){
      }catch{note.textContent="請輸入有效的 http 或 https 網址："+line;return}
    }
  }else pages.add(null)
- lock(true)
+ const job={pages,batch,mode:mode.value,scroll:$("#scroll").checked}
+ if(scanning){
+   pending=job
+   $("#pending").textContent="已排入下一次掃描（"+pages.size+" 頁）。再次點選會替換排程。"
+   return
+ }
+ scanning=true
+ busy=true
+ save.disabled=true
+ try{
+   for(let current=job;current;current=pending){
+     pending=null
+     $("#pending").textContent=""
+     selectNew=true
+     await runScan(current)
+   }
+ }finally{
+   scanning=false
+   busy=false
+   refresh()
+ }
+}
+async function runScan(options){
+ const {pages,batch}=options
  errors=[]
  const urls=new Map()
  try{
@@ -150,42 +174,48 @@ async function scan(batch=false){
    for(const url of pages){
      note.textContent="正在掃描 "+(++n)+" / "+pages.size+" 頁 · 已找到 "+urls.size+" 個網址"
      try{
-       const {title,images}=await page(url)
+       const {title,images}=await page(url,options)
        for(const s of images){
          if(!s)continue
          const key=s.split("#")[0]
          if(!urls.has(key))urls.set(key,title)
        }
      }catch(e){await closeWorker();errors.push((url||"原分頁")+" · "+e.message)}
-     if(batch&&mode.value==="normal")await closeWorker()
+     if(batch&&options.mode==="normal")await closeWorker()
    }
    await closeWorker()
    if(!urls.size){note.textContent="沒有找到圖片，請確認網頁可正常開啟。";return}
-   for(const r of rows)URL.revokeObjectURL(r.src)
-   rows=[]
-   main.replaceChildren()
+   const results=[]
    const iter=urls.entries()
    let done=0
    async function worker(){
      for(const [url,title] of iter){
-       try{rows.push(await inspect(url,title))}
+       try{results.push(await inspect(url,title))}
        catch(e){errors.push(url.slice(0,300)+" · "+e.message)}
        note.textContent="分析尺寸與相似度 "+(++done)+" / "+urls.size
      }
    }
    await Promise.all(Array.from({length:5},worker))
+   const selected=new Map(rows.map(r=>[r.url,r.box.checked]))
+   for(const r of rows)URL.revokeObjectURL(r.src)
+   rows=results
+   for(const r of rows)r.box.checked=selected.get(r.url)??selectNew
+   main.replaceChildren()
    rows.sort((a,b)=>b.w*b.h-a.w*a.h||b.blob.size-a.blob.size||a.url.localeCompare(b.url))
+   const format=$("#format").value
    $("#format").length=1
    for(const ext of [...new Set(rows.map(r=>r.ext))].sort())$("#format").add(new Option(ext.toUpperCase(),ext))
+   if(rows.some(r=>r.ext===format))$("#format").value=format
    for(const r of [...rows].sort(byName))main.append(r.el)
    note.textContent=pages.size+" 頁 · "+urls.size+" 個圖片網址 · "+errors.length+" 項失敗。取消相似圖篩選可檢查全部版本。"
- }finally{await closeWorker();report();lock(false)}
+ }finally{await closeWorker();report();refresh()}
 }
 $("#scan").onclick=()=>scan()
 $("#batch").onclick=()=>scan(true)
 for(const input of document.querySelectorAll("nav input,select"))input.oninput=refresh
 main.onchange=refresh
 for(const id of ["all","none"])$("#"+id).onclick=()=>{
+ if(scanning)selectNew=id==="all"
  for(const r of rows)if(!r.el.hidden)r.box.checked=id==="all"
  refresh()
 }
@@ -224,7 +254,7 @@ save.onclick=async()=>{
  let names
  try{names=queue.map((r,i)=>outputName(folder.value,r,i,time))}catch(e){note.textContent=e.message;return}
  localStorage.pattern=folder.value
- lock(true)
+ lockDownload(true)
  let ok=0,dup=0,fail=0
  try{
    for(const [i,r] of queue.entries()){
@@ -240,7 +270,7 @@ save.onclick=async()=>{
      }catch(e){fail++;r.info.textContent="失敗";errors.push(r.url.slice(0,300)+" · "+e.message)}
    }
    note.textContent="已下載 "+ok+" 張 · 重複 "+dup+" 張 · 失敗 "+fail+" 張"
- }finally{report();lock(false)}
+ }finally{report();lockDownload(false)}
 }
 $("#scroll").checked=new URLSearchParams(location.search).get("scroll")==="1"
 scan()

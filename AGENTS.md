@@ -16,7 +16,7 @@ README 僅介紹功能、安裝與使用。開發、建置、測試與簽章見 
 確認 origin 指向 SamLaio/ImageBasket，核對分支、待推送提交與版本。公開前檢查所有檔案及歷史是否含秘密。
 
 ## ZIP 與 XPI 產出前版本檢查
-以 outputs/PicPick/manifest.json 的 version 為準，同步 gallery.html。行為變更依序遞增 0.1.x，明確指定優先。僅更新文件、授權、包裝或附件時沿用版號，比對程式檔 SHA-256，更新同版附件與說明，不移動程式碼標籤。
+以 outputs/PicPick/manifest.json 的 version 為準，同步 gallery.html。以新 Release 為升版時點。兩次 Release 之間的修改共用目前版號，不逐次升版。準備新 Release 時才遞增 0.1.x 並整理對應變更紀錄，使用者明確指定優先。更新既有 Release 時沿用原版號。Mozilla 已使用的版號無法覆蓋，遇到衝突先回報，不自行升版或撤回。僅更新文件、授權、包裝或附件時沿用版號，比對程式檔 SHA-256，更新同版附件與說明，不移動程式碼標籤。
 
 ## Release 前檢查
 核對來源提交、版本、版本說明、測試、附件與 Mozilla 審核狀態。逐檔比對 ZIP 解壓內容與驗證過的來源。確認 XPI 版本、識別碼及簽章。本機打包不觸發遠端發布。

@@ -11,7 +11,7 @@ dialog::backdrop{background:#08282166}dialog h2{margin:0 0 16px;font-size:20px}
 #pathGuide p{margin:10px 0 0}#pathGuide code{background:#edf4ee;padding:2px 5px;border-radius:4px}#pathGuide button{margin-left:auto;padding:4px 10px}
 #folder{width:min(310px,60vw);border-radius:8px 0 0 8px}#suffix{background:#eef0ef;color:#606966;padding:8px;border:1px solid #ccd9d4;border-left:0;border-radius:0 8px 8px 0}#example{display:block;margin-top:8px;overflow-wrap:anywhere}
 </style>
-<header><section><img src="icon.svg" width="36"><h1>拾圖籃 ImageBasket <small>0.1.8</small></h1><label><input type="checkbox" id="scroll">自動捲動（最多 60 次）</label><button id="scan">掃描原分頁</button></section>
+<header><section><img src="icon.svg" width="36"><h1>拾圖籃 ImageBasket <small>0.1.9</small></h1><label><input type="checkbox" id="scroll">自動捲動（最多 60 次）</label><button id="scan">掃描原分頁</button></section>
 <details open><summary>多網址批次掃描</summary><textarea rows="3" id="urls" placeholder="每行一個 http 或 https 網址，會依序在背景分頁開啟"></textarea>
 <section><label>掃描模式<select id="mode"><option value="quiet">靜默（隱藏分頁）</option><option value="normal">一般（顯示背景分頁）</option></select></label><small id="modeInfo" role="status"></small><small>掃描後自動關閉新開的分頁，所有結果合併去重。自動搜尋原圖連結及高解析度版本。</small><button id="series">產生連號網址</button><button id="batch">開始批次掃描</button></section></details></header>
 <dialog id="generator" aria-labelledby="seriesTitle"><form id="seriesForm">

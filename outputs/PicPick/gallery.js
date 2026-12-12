@@ -91,9 +91,10 @@ async function page(url){
    await wait(650)
  }
  const extra=$("#scroll").checked?await browser.tabs.executeScript(id,{file:"scroll.js"}):[]
- return [...extra.flat(),...await browser.runtime.sendMessage(id)]
+ const [title]=await browser.tabs.executeScript(id,{code:"document.title.trim() || location.hostname"})
+ return {title,images:[...extra.flat(),...await browser.runtime.sendMessage(id)]}
 }
-async function inspect(url){
+async function inspect(url,title){
  const res=await fetch(url,{credentials:"include",signal:AbortSignal.timeout(25000)})
  const type=res.headers.get("content-type")?.split(";")[0].toLowerCase()
  if(!res.ok||!type?.startsWith("image/"))throw Error("無法取得圖片 "+res.status)
@@ -126,7 +127,7 @@ async function inspect(url){
    caption.textContent=name
    caption.style.flex="0 0 100%"
    el.firstChild.after(caption)
-   return {name,url,src,blob,ext,w,h,sample,el,info,box:el.querySelector("input")}
+   return {title,name,url,src,blob,ext,w,h,sample,el,info,box:el.querySelector("input")}
  }catch(e){URL.revokeObjectURL(src);throw e}
 }
 async function scan(batch=false){
@@ -142,14 +143,19 @@ async function scan(batch=false){
  }else pages.add(null)
  lock(true)
  errors=[]
- const urls=new Set()
+ const urls=new Map()
  try{
    if(batch)$("#modeInfo").textContent=""
    let n=0
    for(const url of pages){
      note.textContent="正在掃描 "+(++n)+" / "+pages.size+" 頁 · 已找到 "+urls.size+" 個網址"
      try{
-       for(const s of await page(url))if(s)urls.add(s.split("#")[0])
+       const {title,images}=await page(url)
+       for(const s of images){
+         if(!s)continue
+         const key=s.split("#")[0]
+         if(!urls.has(key))urls.set(key,title)
+       }
      }catch(e){await closeWorker();errors.push((url||"原分頁")+" · "+e.message)}
      if(batch&&mode.value==="normal")await closeWorker()
    }
@@ -158,11 +164,11 @@ async function scan(batch=false){
    for(const r of rows)URL.revokeObjectURL(r.src)
    rows=[]
    main.replaceChildren()
-   const iter=urls.values()
+   const iter=urls.entries()
    let done=0
    async function worker(){
-     for(const url of iter){
-       try{rows.push(await inspect(url))}
+     for(const [url,title] of iter){
+       try{rows.push(await inspect(url,title))}
        catch(e){errors.push(url.slice(0,300)+" · "+e.message)}
        note.textContent="分析尺寸與相似度 "+(++done)+" / "+urls.size
      }
@@ -193,6 +199,7 @@ function outputName(value,r,i,time){
  if(/\.(jpe?g|png|webp|gif|svg|bmp|avif|ico|tiff?|heic|heif|apng|jxl)$/i.test(pattern))throw Error("請移除副檔名，系統會自動加上。")
  const vars={time,date:time.slice(0,8),index:String(i+1).padStart(4,"0"),width:r.w,height:r.h,
    filename:r.name.replace(/\.[^.]+$/,"").replace(/[<>:"|?*\/\\\x00-\x1f]/g,"_").replace(/[. ]+$/,"")||"image",
+   title:(r.title||"").trim().replace(/[<>:"|?*\/\\\x00-\x1f]/g,"_").replace(/[. ]+$/,"")||"未命名",
    host:new URL(r.url).hostname.replace(/:/g,"_")||"inline"}
  const path=pattern.replace(/\{([^{}]*)\}|[{}]/g,(token,key)=>{
    if(!Object.hasOwn(vars,key))throw Error("無效參數 "+token+"，請查看參數說明。")
@@ -205,7 +212,7 @@ function outputName(value,r,i,time){
 }
 function previewName(){
  const first=rows.filter(r=>!r.el.hidden&&r.box.checked).sort(byName)[0]
- const r=first||{name:"cat.jpg",url:"https://example.com/cat.jpg",w:800,h:600,ext:"jpg"}
+ const r=first||{title:"【攻略】範例文章",name:"cat.jpg",url:"https://example.com/cat.jpg",w:800,h:600,ext:"jpg"}
  $("#suffix").textContent=first?"."+r.ext:".副檔名"
  try{$("#example").textContent=(first?"第一張預覽 · ":"範例 · ")+outputName(folder.value,r,0,timestamp())}
  catch(e){$("#example").textContent=e.message}

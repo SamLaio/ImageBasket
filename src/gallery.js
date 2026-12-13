@@ -61,6 +61,39 @@ async function closeWorker(){
  if(id!==null)await browser.tabs.remove(id).catch(()=>{})
 }
 window.addEventListener("pagehide",closeWorker)
+const limitInput=$("#scrollLimit"),progress=$("#scrollProgress"),stopScroll=$("#stopScroll")
+limitInput.value=localStorage.scrollLimit||"0"
+limitInput.oninput=()=>{
+ if(Number.isSafeInteger(limitInput.valueAsNumber)&&limitInput.valueAsNumber>=0)localStorage.scrollLimit=limitInput.value
+}
+async function scrollPage(id,limit){
+ await browser.tabs.executeScript(id,{file:"scroll.js"})
+ const port=browser.tabs.connect(id,{name:"imagebasket-scroll",frameId:0})
+ let timer,stop=false
+ try{
+   stopScroll.hidden=false
+   stopScroll.onclick=()=>{stop=true;progress.textContent="正在停止本頁捲動…"}
+   return await new Promise((resolve,reject)=>{
+     function tick(){
+       try{port.postMessage({limit,stop})}catch(e){reject(e)}
+     }
+     port.onDisconnect.addListener(()=>reject(Error("捲動中斷，請確認來源頁面仍開啟。")))
+     port.onMessage.addListener(msg=>{
+       if(msg.error)return reject(Error(msg.error))
+       if(msg.images)return resolve(msg)
+       progress.textContent="已捲動 "+msg.count+" 次 · 發現 "+msg.found+" 個圖片來源"+(msg.bottom?" · 等待頁底載入…":"")
+       timer=setTimeout(tick,msg.hidden&&!msg.bottom?550:300)
+     })
+     timer=setTimeout(tick,300)
+   })
+ }finally{
+   clearTimeout(timer)
+   stopScroll.hidden=true
+   stopScroll.onclick=null
+   progress.textContent=""
+   port.disconnect()
+ }
+}
 async function page(url,options){
  let id=Number(location.hash.slice(1))
  if(url){
@@ -90,9 +123,21 @@ async function page(url,options){
    }
    await wait(650)
  }
- const extra=options.scroll?await browser.tabs.executeScript(id,{file:"scroll.js"}):[]
+ let extra={images:[]}
+ if(options.scroll){
+   const gallery=options.foreground?await browser.tabs.getCurrent():null
+   if(gallery)await browser.tabs.update(id,{active:true})
+   try{
+     extra=await scrollPage(id,options.limit)
+   }finally{
+     if(gallery&&(await browser.tabs.get(id).catch(()=>null))?.active){
+       await browser.tabs.update(gallery.id,{active:true})
+     }
+   }
+ }
+ if(extra.capped||extra.stop)options.partial++
  const [title]=await browser.tabs.executeScript(id,{code:"document.title.trim() || location.hostname"})
- return {title,images:[...extra.flat(),...await browser.runtime.sendMessage(id)]}
+ return {title,images:[...extra.images,...await browser.runtime.sendMessage(id)]}
 }
 async function inspect(url,title){
  const res=await fetch(url,{credentials:"include",signal:AbortSignal.timeout(25000)})
@@ -142,7 +187,13 @@ async function scan(batch=false){
      }catch{note.textContent="請輸入有效的 http 或 https 網址："+line;return}
    }
  }else pages.add(null)
- const job={pages,batch,mode:mode.value,scroll:$("#scroll").checked}
+ const limit=limitInput.valueAsNumber
+ if($("#scroll").checked&&(!Number.isSafeInteger(limit)||limit<0)){
+   note.textContent="捲動上限請輸入 0 或正整數。"
+   return
+ }
+ const foreground=$("#foreground").checked&&$("#scroll").checked
+ const job={pages,batch,limit,partial:0,foreground,mode:foreground?"normal":mode.value,scroll:$("#scroll").checked}
  if(scanning){
    pending=job
    $("#pending").textContent="已排入下一次掃描（"+pages.size+" 頁）。再次點選會替換排程。"
@@ -208,7 +259,10 @@ async function runScan(options){
    if(rows.some(r=>r.ext===format))$("#format").value=format
    for(const r of [...rows].sort(byName))main.append(r.el)
    note.textContent=pages.size+" 頁 · "+urls.size+" 個圖片網址 · "+errors.length+" 項失敗。取消相似圖篩選可檢查全部版本。"
- }finally{await closeWorker();report();refresh()}
+ }finally{
+   if(options.partial)note.textContent+=" 有 "+options.partial+" 頁手動停止或達捲動上限，可能有圖片尚未載入。"
+   await closeWorker();report();refresh()
+ }
 }
 $("#scan").onclick=()=>scan()
 $("#batch").onclick=()=>scan(true)
@@ -272,6 +326,12 @@ save.onclick=async()=>{
    note.textContent="已下載 "+ok+" 張 · 重複 "+dup+" 張 · 失敗 "+fail+" 張"
  }finally{report();lockDownload(false)}
 }
+$("#foreground").onchange=()=>{
+ if($("#foreground").checked)$("#scroll").checked=true
+}
+$("#scroll").onchange=()=>{
+ if(!$("#scroll").checked)$("#foreground").checked=false
+}
 $("#scroll").checked=new URLSearchParams(location.search).get("scroll")==="1"
 scan()
 
@@ -287,4 +347,3 @@ async function download(blob,filename){
    }
  }finally{URL.revokeObjectURL(url)}
 }
-

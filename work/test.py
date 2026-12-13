@@ -2,7 +2,7 @@ from selenium import webdriver
 from pathlib import Path
 import zipfile,threading,http.server,time,os
 base=Path.cwd()
-p=base/'outputs/PicPick'
+p=base/'src'
 port=39128
 with zipfile.ZipFile('work/test.xpi','w') as z:
  for f in p.iterdir():

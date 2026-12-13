@@ -2,7 +2,7 @@ from selenium import webdriver
 from pathlib import Path
 from PIL import Image,ImageDraw
 import zipfile,threading,http.server,time,os
-p=Path.cwd()/'outputs/PicPick'
+p=Path.cwd()/'src'
 import tempfile
 Path('work/Album18').mkdir(exist_ok=True)
 os.chdir(tempfile.mkdtemp(dir='work/Album18'))

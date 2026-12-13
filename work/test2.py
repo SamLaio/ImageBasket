@@ -2,7 +2,7 @@ from selenium import webdriver
 from pathlib import Path
 from PIL import Image,ImageDraw
 import zipfile,threading,http.server,time,os
-p=Path.cwd()/'outputs/PicPick'
+p=Path.cwd()/'src'
 os.chdir('work')
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),http.server.SimpleHTTPRequestHandler)
 threading.Thread(target=server.serve_forever,daemon=True).start()

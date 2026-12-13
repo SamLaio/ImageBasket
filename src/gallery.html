@@ -11,7 +11,7 @@ dialog::backdrop{background:#08282166}dialog h2{margin:0 0 16px;font-size:20px}
 #pathGuide p{margin:10px 0 0}#pathGuide code{background:#edf4ee;padding:2px 5px;border-radius:4px}#pathGuide button{margin-left:auto;padding:4px 10px}
 #folder{width:min(310px,60vw);border-radius:8px 0 0 8px}#suffix{background:#eef0ef;color:#606966;padding:8px;border:1px solid #ccd9d4;border-left:0;border-radius:0 8px 8px 0}#example{display:block;margin-top:8px;overflow-wrap:anywhere}
 </style>
-<header><section><img src="icon.svg" width="36"><h1>拾圖籃 ImageBasket <small>0.1.9</small></h1><label><input type="checkbox" id="scroll">自動捲動（最多 60 次）</label><button id="scan">掃描原分頁</button></section>
+<header><section><img src="icon.svg" width="36"><h1>拾圖籃 ImageBasket <small>0.1.10</small></h1><label><input type="checkbox" id="scroll">自動捲動</label><label>每頁上限 <input id="scrollLimit" type="number" min="0" step="1" value="0"> 次</label><small>0 ＝ 捲到頁底穩定為止</small><label title="捲動時顯示來源分頁，完成後返回清單。可切回清單停止捲動。"><input id="foreground" type="checkbox">前景捲動（長頁適用）</label><button id="scan">掃描原分頁</button></section>
 <details open><summary>多網址批次掃描</summary><textarea rows="3" id="urls" placeholder="每行一個 http 或 https 網址，會依序在背景分頁開啟"></textarea>
 <section><label>掃描模式<select id="mode"><option value="quiet">靜默（隱藏分頁）</option><option value="normal">一般（顯示背景分頁）</option></select></label><small id="modeInfo" role="status"></small><small>掃描後自動關閉新開的分頁，所有結果合併去重。自動搜尋原圖連結及高解析度版本。</small><button id="series">產生連號網址</button><button id="batch">開始批次掃描</button></section></details></header>
 <dialog id="generator" aria-labelledby="seriesTitle"><form id="seriesForm">
@@ -44,4 +44,4 @@ dialog::backdrop{background:#08282166}dialog h2{margin:0 0 16px;font-size:20px}
 <p>日期與時間沿用 UTC（比臺灣慢 8 小時）。</p>
 <p>例如 <code>{time}/test_{filename}</code> 會把 cat.jpg 存成 <code>20261212073005/test_cat.jpg</code>。同名檔案由 Firefox 自動編號。</p>
 </div><button id="save" disabled>下載所選</button></section>
-<small id="example"></small><small id="pending" role="status"></small><p id="status" role="status"></p><details id="issues" hidden><summary>查看失敗項目</summary><div id="errors"></div></details></aside><main></main><script src="gallery.js"></script><script src="series.js"></script></html>
+<small id="example"></small><button id="stopScroll" hidden>停止本頁捲動</button> <small id="scrollProgress" role="status"></small> <small id="pending" role="status"></small><p id="status" role="status"></p><details id="issues" hidden><summary>查看失敗項目</summary><div id="errors"></div></details></aside><main></main><script src="gallery.js"></script><script src="series.js"></script></html>
